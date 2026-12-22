@@ -856,6 +856,11 @@ const Graph = (function(){
     const byId = new Map(nodes.map(n=>[n.id, n]));
     edges = data.edges.map(e=>Object.assign({}, e, {a:byId.get(e.from), b:byId.get(e.to)}))
       .filter(e=>e.a && e.b);
+    if(ctx){
+      nodes.forEach(medir);
+      wrap.style.height = altoNecesario(nodes, wrap.clientWidth || w, 680) + "px";
+      resize();
+    }
   }
 
   function nodeAt(px,py){
@@ -873,6 +878,42 @@ const Graph = (function(){
       if(d<bestD){ bestD=d; best=e; }
     });
     return best;
+  }
+
+  // Cada nodo ocupa un rectángulo: la figura y el nombre debajo. Los que se pisan se apartan por el
+  // lado en que la superposición es menor, sin salirse del lienzo.
+  function separarEtiquetas(nodos, w, h, fijo){
+    const acotar = n => {
+      n.x = Math.min(w - n.bw/2, Math.max(n.bw/2, n.x));
+      n.y = Math.min(h - n.alto, Math.max(n.r, n.y));
+    };
+    nodos.forEach(n=>{ if(n!==fijo) acotar(n); });
+    for(let i=0;i<nodos.length;i++){
+      for(let j=i+1;j<nodos.length;j++){
+        const a=nodos[i], b=nodos[j];
+        const ox = (a.bw+b.bw)/2 - Math.abs(a.x-b.x);
+        if(ox <= 0) continue;
+        const oy = Math.min(a.y+a.alto, b.y+b.alto) - Math.max(a.y-a.r, b.y-b.r);
+        if(oy <= 0) continue;
+        const enX = ox < oy, sentido = (enX ? b.x-a.x : (b.y+(b.alto-b.r)/2) - (a.y+(a.alto-a.r)/2)) >= 0 ? 1 : -1;
+        const paso = sentido * ((enX ? ox : oy)/2 + 0.5);
+        if(a!==fijo){ if(enX) a.x-=paso; else a.y-=paso; acotar(a); }
+        if(b!==fijo){ if(enX) b.x+=paso; else b.y+=paso; acotar(b); }
+      }
+    }
+  }
+
+  // Alto del lienzo para que entren todas las etiquetas con aire entre ellas.
+  function altoNecesario(nodos, w, minimo){
+    const area = nodos.reduce((t,n)=> t + n.bw*(n.alto+n.r), 0);
+    return Math.max(minimo, Math.ceil(area*2/Math.max(w,1)));
+  }
+
+  function medir(n){
+    ctx.font = "11px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
+    const lineas = lineasEtiqueta(n.label);
+    n.bw = Math.max(2*n.r, ...lineas.map(l=>ctx.measureText(l).width)) + 8;
+    n.alto = n.r + 4 + lineas.length*13;
   }
 
   function tick(){
@@ -908,6 +949,7 @@ const Graph = (function(){
       n.x = Math.min(w-m, Math.max(m, n.x));
       n.y = Math.min(h-m, Math.max(m, n.y));
     });
+    for(let k=0;k<4;k++) separarEtiquetas(nodes, w, h, dragNode);
   }
 
   // Reparte el nombre en hasta 3 líneas de 28 caracteres; el nombre entero se ve al pasar el mouse.
