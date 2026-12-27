@@ -301,7 +301,7 @@
     <li><strong>Doctrina Campillay (CSJN, 1986).</strong> Exime de responsabilidad a quien reproduce información de un tercero si: atribuye la información a una fuente identificada, usa modo condicional/potencial ("sostiene", "denuncia", "según"), o reserva la identidad del imputado. Las notas de este módulo ya se escriben así — "una denuncia penal sostiene que...", "sin vínculo documentado" — y conviene mantenerlo estricto en cada carga nueva.</li>
     <li><strong>Doctrina de la real malicia (CSJN, siguiendo el estándar de interés público).</strong> Para funcionarios públicos y asuntos de interés público, la responsabilidad por una inexactitud solo procede si se prueba que quien publicó sabía que era falso o actuó con notorio desinterés por verificarlo — no por el solo hecho de equivocarse de buena fe con fuente citada.</li>
   </ul>
-  <p>El punto de mayor exposición del módulo es la sección de <strong>puertas giratorias / enablers</strong>, porque nombra a una persona real (Luis Lucero) junto a una denuncia penal en trámite — no una condena. Se mitigó dejando explícito en cada entrada que es una denuncia (no un hecho probado), citando la fuente primaria, y usando el campo <code>excusacion_efectiva: null</code> en vez de afirmar que la excusación falló. Antes de publicar el panel fuera de este entorno de trabajo, esa sección en particular amerita una revisión legal puntual.</p>
+  <p>El punto de mayor exposición del módulo es la sección de <strong>puertas giratorias / enablers</strong>, porque nombra a una persona real (Luis Lucero) junto a una denuncia penal en trámite — no una condena. Se mitigó dejando explícito en cada entrada que es una denuncia (no un hecho probado), citando la fuente primaria, y registrando como «sin determinar» si la excusación fue efectiva, en vez de afirmar que falló. Antes de publicar el panel fuera de este entorno de trabajo, esa sección en particular amerita una revisión legal puntual.</p>
 
   <h2>Glosario rápido</h2>
   <table>
@@ -475,7 +475,7 @@
     <li><strong>Campillay doctrine (Argentine Supreme Court, 1986).</strong> Exempts liability for reproducing third-party information if: the information is attributed to an identified source, conditional/potential language is used ("alleges", "claims", "according to"), or the identity of the accused is withheld. This module's notes are already written that way — "a criminal complaint alleges that...", "no documented link" — and it's worth keeping strict on every new entry.</li>
     <li><strong>Actual-malice doctrine (Argentine Supreme Court, following the public-interest standard).</strong> For public officials and matters of public interest, liability for an inaccuracy only applies if it's proven that the publisher knew it was false or acted with notorious disregard for verifying it — not merely for making a good-faith mistake with a cited source.</li>
   </ul>
-  <p>The module's highest-exposure point is the <strong>revolving doors / enablers</strong> section, because it names a real person (Luis Lucero) alongside a pending criminal complaint — not a conviction. This was mitigated by making explicit in each entry that it's an allegation (not a proven fact), citing the primary source, and using the field <code>excusacion_efectiva: null</code> instead of asserting that the recusal failed. Before publishing the panel outside this working environment, that section in particular warrants a specific legal review.</p>
+  <p>The module's highest-exposure point is the <strong>revolving doors / enablers</strong> section, because it names a real person (Luis Lucero) alongside a pending criminal complaint — not a conviction. This was mitigated by making explicit in each entry that it's an allegation (not a proven fact), citing the primary source, and recording whether the recusal was effective as undetermined instead of asserting that it failed. Before publishing the panel outside this working environment, that section in particular warrants a specific legal review.</p>
 
   <h2>Quick glossary</h2>
   <table>
@@ -620,7 +620,7 @@ function renderTable(list){
       <td><strong>${v.slug}</strong>${v.activo?'':' <span class="muted">(cerrado)</span>'}</td>
       <td class="sector-tag">${v.sector}</td>
       <td>${v.actor_extranjero}<br><span class="muted">${v.pais_origen}</span></td>
-      <td class="muted">${v.mecanismo_libro.replace(/_/g," ")}</td>
+      <td class="muted">${mecLibroES(v.mecanismo_libro)}</td>
       <td><span class="badge c-${v._clasificacion}">${LABEL_CLAS[v._clasificacion]}</span></td>
       <td><span class="badge b-${v._alerta}">${v._alerta}</span></td>
     </tr>
@@ -645,7 +645,7 @@ function openDetail(slug){
       <div class="score"><div class="v">${v.score_efecto_estrategico}</div><div class="l">efecto estratégico</div></div>
       <div class="score"><div class="v">${VINCULO_SCORE[v.vinculo_externo]}</div><div class="l">vínculo externo (${v.vinculo_externo})</div></div>
     </div>
-    <div class="muted">mecanismo (libro): ${v.mecanismo_libro.replace(/_/g," ")}${v.mecanismo_libro_secundario?" + "+v.mecanismo_libro_secundario.replace(/_/g," "):""}</div>
+    <div class="muted">mecanismo (libro): ${mecLibroES(v.mecanismo_libro)}${v.mecanismo_libro_secundario?" + "+mecLibroES(v.mecanismo_libro_secundario):""}</div>
     <div class="muted" style="margin-top:6px">${v.mecanismo}</div>
     <div class="notas">${v.notas}</div>
     <div class="notas" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)"><strong>Interpretación NEST:</strong> ${INTERPRETACION_NEST[v.slug] || "—"}</div>
@@ -781,7 +781,7 @@ function buildGraphData(list){
         color: ALERTA_COLOR[v._alerta] || "#8b93a8",
         width: v._alerta==="CRITICO" ? 3.5 : v._alerta==="ALTO" ? 2.8 : v._alerta==="MEDIO" ? 2 : 1.3,
         dashed: !v.activo,
-        title: `${v.slug} — ${v.mecanismo_libro.replace(/_/g," ")}\n${(GLANG==="en" ? LABEL_CLAS_EN : LABEL_CLAS)[v._clasificacion]} / ${v._alerta}${v.activo?"":X.cerrado}`,
+        title: `${v.slug} — ${(GLANG==="en" ? mecLibroEN : mecLibroES)(v.mecanismo_libro)}\n${(GLANG==="en" ? LABEL_CLAS_EN : LABEL_CLAS)[v._clasificacion]} / ${v._alerta}${v.activo?"":X.cerrado}`,
         vectorSlug: v.slug
       });
     }
@@ -1186,6 +1186,20 @@ const MECANISMO_EN = {
   layer2_media_narrative_capture:"Layer II — Media narrative capture",
   vigilar_sin_mecanismo_confirmado:"Watch — no mechanism confirmed yet"
 };
+// Función (no constante) porque la tabla se dibuja antes de llegar a esta parte del script.
+function mecLibroES(token){
+  const es = {
+  layer1_legislative_manipulation:"Capa I — Manipulación legislativa",
+  layer1_procurement_manipulation:"Capa I — Manipulación de contrataciones",
+  layer1_political_bribery_elite_inducement:"Capa I — Soborno político / captación de élites",
+  layer2_infrastructure_investments:"Capa II — Inversiones en infraestructura",
+  layer2_external_loans_grants:"Capa II — Préstamos y donaciones externas",
+  layer2_soft_power_projects:"Capa II — Proyectos de poder blando",
+  layer2_media_narrative_capture:"Capa II — Captura de medios y narrativa",
+  vigilar_sin_mecanismo_confirmado:"Vigilar — sin mecanismo confirmado"
+  };
+  return es[token] || token.replace(/_/g," ");
+}
 function mecLibroEN(token){ return MECANISMO_EN[token] || token.replace(/_/g," "); }
 
 const VECTOR_EN_SUMMARY = {
