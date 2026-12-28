@@ -223,6 +223,7 @@ Pendientes concretos, en orden de lo más al menos bloqueado:
   vector ICBC (Beccar Varela / Clifford Chance). Sigue pendiente para Zijin, Ganfeng,
   COFCO y el apoderado actual de Huawei — ver `pendientes_de_verificar` en
   `seed_enablers.json` para el detalle de qué se buscó y qué falta.
+- **Control del robot** (28-dic-2026): cada corrida se registra con `POST /api/robot/corrida`, haya o no novedades; si pasan 10 días sin ninguna, `/api/frescura` da alarma técnica.
 - **Robot semanal** (actualizado 18-ago-2026): `robot_diario.py` corre automáticamente
   vía GitHub Actions — ver `.github/workflows/robot-semanal.yml`. Lunes 8am hora
   Argentina (11:00 UTC), en modo `--apply` (aprobado por Vicente): postea novedad +

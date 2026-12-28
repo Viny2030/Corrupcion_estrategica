@@ -316,6 +316,14 @@ def correr(api_base: str, apply: bool, dias_bora: int = 7) -> int:
         with open(resumen_gh, "a", encoding="utf-8") as f:
             f.write(f"## Robot vectores — {hallazgos_nuevos} hallazgo(s)\n\n### Avisos RIGI ({len(rigi)})\n" + "\n".join(lineas) + "\n")
 
+    if apply:
+        # queda registrada la corrida aunque no haya novedades (lo mira /api/frescura)
+        r = requests.post(f"{api_base}/api/robot/corrida", json={"hallazgos": hallazgos_nuevos},
+                          headers=HEADERS_ESCRITURA, timeout=TIMEOUT)
+        if r.status_code != 201:
+            print(f"No se pudo registrar la corrida ({r.status_code})", file=sys.stderr)
+            return 1
+
     print(f"\nResumen: {hallazgos_nuevos} hallazgo(s) nuevo(s) {'posteado(s)' if apply else 'detectado(s) (dry-run)'}.")
     print("Nota: el panel RIGI (argentina.gob.ar) sigue sin API pública; las aprobaciones se toman del Boletín Oficial.")
     return 0

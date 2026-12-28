@@ -126,3 +126,12 @@ class VectorActualizacion(Base):
     fecha_corrida = Column(Date, default=date.today, nullable=False)
 
     vector = relationship("VectorInfluencia", back_populates="actualizaciones")
+
+
+class RobotCorrida(Base):
+    """Una fila por corrida del robot, haya o no novedades: así se nota si dejó de correr."""
+    __tablename__ = "robot_corridas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    fecha = Column(DateTime, default=datetime.utcnow, nullable=False)
+    hallazgos = Column(Integer, default=0, nullable=False)
