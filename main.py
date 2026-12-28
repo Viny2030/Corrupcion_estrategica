@@ -15,9 +15,11 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
+from auth import requiere_token
 from database import Base, SessionLocal, engine
 from routers import alertas, vectores
 from seed import cargar_seed
@@ -80,27 +82,45 @@ def panel_en_js():
     return FileResponse(STATIC_DIR / "panel_en.js", media_type="application/javascript")
 
 
+class CorridaIn(BaseModel):
+    hallazgos: int = 0
+
+
+@app.post("/api/robot/corrida", status_code=201, tags=["health"], dependencies=[Depends(requiere_token)])
+def registrar_corrida(corrida: CorridaIn):
+    """El robot semanal avisa que corrió, aunque no haya encontrado nada."""
+    from models import RobotCorrida
+
+    db = SessionLocal()
+    try:
+        db.add(RobotCorrida(hallazgos=corrida.hallazgos))
+        db.commit()
+    finally:
+        db.close()
+    return {"ok": True}
+
+
 @app.get("/api/frescura", tags=["health"])
 def frescura():
     """Ficha de frescura (formato común del ecosistema, ver frescura.py): de
     dónde sale cada dato, qué período cubre, cuándo se cargó y si está atrasado."""
     from sqlalchemy import func
     from frescura import evaluar
-    from models import VectorActualizacion, VectorInfluencia
+    from models import RobotCorrida, VectorActualizacion, VectorInfluencia
 
     db = SessionLocal()
     try:
         vectores = db.query(func.count(VectorInfluencia.id)).scalar() or 0
         ultima = db.query(func.max(VectorActualizacion.fecha_corrida)).scalar()
+        corrida = db.query(func.max(RobotCorrida.fecha)).scalar()
     finally:
         db.close()
     return evaluar("corrupcion", [
         {"id": "vectores", "dato": "Vectores de influencia estatal extranjera", "fuente": "Relevamiento propio sobre fuentes públicas",
          "periodo": f"{vectores} vectores", "ultima_carga": None, "frecuencia": "manual"},
         {"id": "novedades", "dato": "Novedades detectadas por el robot", "fuente": "BCRA · Boletín Oficial",
-         "periodo": f"última registrada el {ultima}" if ultima else "sin novedades registradas", "ultima_carga": ultima,
-         "frecuencia": "semanal",
-         "nota": "Una corrida sin novedades no deja registro: por eso no tiene plazo y no detecta si el robot dejó de correr."},
+         "periodo": f"última registrada el {ultima}" if ultima else "sin novedades registradas",
+         "ultima_carga": corrida, "frecuencia": "semanal", "max_dias_carga": 10},
     ])
 
 
