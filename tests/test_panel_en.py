@@ -17,6 +17,6 @@ def test_cada_interpretacion_nest_tiene_traduccion():
 
 
 def test_el_detalle_en_ingles_usa_las_traducciones():
-    assert '<script src="/panel_en.js">' in HTML
+    assert '<script src="/panel_en.js?v=' in HTML
     for campo in ("v.notas", "v.mecanismo", "v.contraparte_argentina"):
         assert f"enT({campo})" in HTML
