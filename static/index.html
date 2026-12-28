@@ -320,7 +320,7 @@
 <main>
   <p style="margin:0 0 12px;font-size:13.5px"><a href="#" onclick="abrirGrafoEn();return false">🕸️ Open the network graph in English</a></p>
   <div class="banner" style="margin-bottom:16px">
-    English tab: same underlying data as the Panel (same scores, same automatic classification), with translated labels and a condensed English summary per vector instead of the full sourced Spanish notes. For full sourced detail, citations and the interpretation methodology, see the Spanish "Panel" and "Manual de uso" tabs.
+    English tab: same underlying data as the Panel (same scores, same automatic classification), translated into English: click a row for the summary, the full research notes, the NEST interpretation and the recorded evidence. Sources are linked in their original language. If a note changes before its translation is updated, it is shown in Spanish.
   </div>
   <div class="kpis" id="kpis-en"></div>
 
@@ -369,7 +369,7 @@
   <p>This isn't an accusation tool: it's a triage system, to know what to look at first.</p>
 
   <h2>How to read the Panel tab</h2>
-  <p>At the top there are six numbers (KPIs): how many vectors are active and how many fall into each alert level. Below, the table lists every vector; click any row to see the full detail (scores, mechanism, notes and sources) — full sourced detail is in Spanish; this English tab shows a condensed summary instead.</p>
+  <p>At the top there are six numbers (KPIs): how many vectors are active and how many fall into each alert level. Below, the table lists every vector; click any row to see the full detail (scores, mechanism, summary, research notes, NEST interpretation and evidence).</p>
 
   <h2>How to read the Graph tab</h2>
   <p>Same information as the Panel, but as a network: each vector links a <strong>country of origin</strong> → a <strong>foreign actor</strong> → an <strong>Argentine counterpart</strong>, and <strong>enablers</strong> (law firms, banks) and <strong>persons of interest</strong> hang off the relevant actor when the link is documented. Line color and thickness reflect the alert level (same criterion as the "Alert" column), not new data. Useful to see at a glance which countries concentrate the most vectors, which actor repeats across cases, and where an enabler connects an official to an active vector.</p>
@@ -490,6 +490,7 @@
 </div>
 </div>
 
+<script src="/panel_en.js"></script>
 <script>
 const VECTORES = [
 {"slug":"atucha-iii-cnnc","sector":"nuclear","actor_extranjero":"CNNC (China National Nuclear Corporation)","pais_origen":"China","contraparte_argentina":"NA-SA (Nucleoeléctrica Argentina)","mecanismo":"Financiamiento e infraestructura nuclear interestatal, 8 años de dependencia tecnológica","mecanismo_libro":"layer2_infrastructure_investments","mecanismo_libro_secundario":"layer2_external_loans_grants","regimen_legal":"Acuerdo interestatal / contrato NA-SA-CNNC","score_induccion":0,"score_abuso_autoridad":0,"score_efecto_estrategico":3,"vinculo_externo":"exogeno_directo","notas":"Canal institucional formal. Términos de financiamiento no del todo públicos.","activo":true},
@@ -745,7 +746,7 @@ const G_TX = {
   en: {boton:"Español", buscar:"Search node: actor, country, counterpart, enabler, person...", sector:"Sector: all", alerta:"Alert: all",
     activos:"Active only", todos:"Include closed", pais:"country of origin", actor:"foreign actor", contra:"Argentine counterpart",
     enabler:"enabler (firm/bank)", persona:"person", lineas:"solid line = vector (color = alert level) · dashed gray line = enabler link",
-    ayuda:"Click an actor or counterpart node, or a vector line, to open the full detail in the Panel tab (in Spanish). The search box dims the nodes that do not match. Actor, counterpart and sector names are shown as published.",
+    ayuda:"Click an actor or counterpart node, or a vector line, to open the full detail in the English panel. The search box dims the nodes that do not match. Actor, counterpart and sector names are shown as published.",
     tpais:"country of origin", tsocio:"former partner / professional link", tfunc:"official with authority over the vector", tlegal:"documented legal advice", cerrado:" (closed)"},
 };
 function aplicarIdiomaGrafo(lang){
@@ -818,9 +819,10 @@ function currentGraphFilterList(){
 }
 
 function goToVector(slug){
-  const panelBtn = document.querySelector('.tab-btn[data-tab="panel"]');
+  const en = GLANG === "en";
+  const panelBtn = document.querySelector(`.tab-btn[data-tab="${en ? "en" : "panel"}"]`);
   if(panelBtn) panelBtn.click();
-  openDetail(slug);
+  (en ? openDetailEN : openDetail)(slug);
 }
 
 // --- motor de grafo ---
@@ -1150,6 +1152,7 @@ window.addEventListener("message", e=>{
 });
 
 // --- pestaña English: mismos datos, etiquetas traducidas + resumen condensado por vector ---
+const enT = s => (window.PANEL_EN || {})[s] || s;
 const LABEL_CLAS_EN = {
   confirmado:"Confirmed",
   entorno_dependencia_fuerte:"Strong dependency environment",
@@ -1261,7 +1264,7 @@ function renderTableEN(list){
       <td class="muted">${idx+1}</td>
       <td><strong>${v.slug}</strong>${v.activo?'':' <span class="muted">(closed)</span>'}</td>
       <td class="sector-tag">${SECTOR_EN[v.sector]||v.sector}</td>
-      <td>${v.actor_extranjero}<br><span class="muted">${PAIS_EN[v.pais_origen]||v.pais_origen}</span></td>
+      <td>${enT(v.actor_extranjero)}<br><span class="muted">${PAIS_EN[v.pais_origen]||v.pais_origen}</span></td>
       <td class="muted">${mecLibroEN(v.mecanismo_libro)}</td>
       <td><span class="badge c-${v._clasificacion}">${LABEL_CLAS_EN[v._clasificacion]}</span></td>
       <td><span class="badge b-${v._alerta}">${ALERTA_EN[v._alerta]}</span></td>
@@ -1278,7 +1281,7 @@ function openDetailEN(slug){
   el.innerHTML = `
     <button class="close-btn" onclick="document.getElementById('detail-en').classList.remove('open')">close</button>
     <h3>${v.slug}</h3>
-    <div class="meta">${SECTOR_EN[v.sector]||v.sector} · ${v.actor_extranjero} (${PAIS_EN[v.pais_origen]||v.pais_origen}) · counterpart: ${v.contraparte_argentina||"—"} · legal regime: ${v.regimen_legal||"—"}</div>
+    <div class="meta">${SECTOR_EN[v.sector]||v.sector} · ${enT(v.actor_extranjero)} (${PAIS_EN[v.pais_origen]||v.pais_origen}) · counterpart: ${enT(v.contraparte_argentina)||"—"} · legal regime: ${enT(v.regimen_legal)||"—"}</div>
     <div><span class="badge c-${v._clasificacion}">${LABEL_CLAS_EN[v._clasificacion]}</span> <span class="badge b-${v._alerta}">${ALERTA_EN[v._alerta]}</span></div>
     <div class="scores">
       <div class="score"><div class="v">${v.score_induccion}</div><div class="l">inducement</div></div>
@@ -1286,10 +1289,15 @@ function openDetailEN(slug){
       <div class="score"><div class="v">${v.score_efecto_estrategico}</div><div class="l">strategic effect</div></div>
       <div class="score"><div class="v">${VINCULO_SCORE[v.vinculo_externo]}</div><div class="l">external link</div></div>
     </div>
-    <div class="muted">mechanism (book): ${mecLibroEN(v.mecanismo_libro)}</div>
-    <div class="notas">${VECTOR_EN_SUMMARY[v.slug] || "No English summary yet — see Spanish Panel tab."}</div>
+    <div class="muted">mechanism (book): ${mecLibroEN(v.mecanismo_libro)}${v.mecanismo_libro_secundario?" + "+mecLibroEN(v.mecanismo_libro_secundario):""}</div>
+    <div class="muted" style="margin-top:6px">${enT(v.mecanismo)||""}</div>
+    <div class="notas">${VECTOR_EN_SUMMARY[v.slug] || ""}</div>
+    <div class="notas" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)"><strong>Research notes:</strong> ${enT(v.notas)||"—"}</div>
+    <div class="notas" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)"><strong>NEST interpretation:</strong> ${enT(INTERPRETACION_NEST[v.slug])||"—"}</div>
+    <div class="notas" id="det-fuentes-en" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)"><span class="muted">Loading evidence and updates…</span></div>
   `;
   el.classList.add("open");
+  cargarFuentesVector(slug, "en");
   el.scrollIntoView({behavior:"smooth", block:"nearest"});
 }
 
@@ -1326,8 +1334,8 @@ applyFiltersEN();
 document.getElementById("enablers-en").innerHTML = ENABLERS.map(e=>`
   <div class="enabler-card">
     <div class="top">
-      <div class="name">${e.nombre} <span class="muted">— ${e.tipo.replace(/_/g," ")}</span></div>
-      <span class="conf conf-${e.nivel_confianza}">${e.nivel_confianza}</span>
+      <div class="name">${e.nombre.replace("apoderado (registro vencido)","legal representative (expired registration)")} <span class="muted">— ${({estudio_juridico:"law firm", banco:"bank", auditora:"auditor", persona:"person", apoderado:"legal representative"})[e.tipo] || e.tipo.replace(/_/g," ")}</span></div>
+      <span class="conf conf-${e.nivel_confianza}">${({confirmado:"confirmed", reportado:"reported", inferido:"inferred"})[e.nivel_confianza] || e.nivel_confianza}</span>
     </div>
     <div class="muted" style="margin-top:6px">${ENABLER_EN_SUMMARY[e.nombre] || e.descripcion_rol}</div>
     <div style="margin-top:6px"><a href="${e.fuente_verificacion}" target="_blank">source</a></div>
@@ -1340,24 +1348,82 @@ document.getElementById("pendientes-en").innerHTML = "<strong>Pending verificati
 
 document.getElementById("marco-legal-en").innerHTML = MARCO_LEGAL_EN;
 
+// --- idioma de la página: ?lang=en abre la pestaña English; encabezado y ficha acompañan ---
+const FICHA_EN = {
+  "De dónde salen estos datos y cuándo se actualizaron":"Where this data comes from and when it was updated",
+  "todo al día":"all up to date", "Dato":"Data", "Fuente":"Source", "Período que cubre":"Period covered",
+  "Última carga":"Last load", "Estado":"Status", "Al día":"Up to date", "manual":"manual", "semanal":"weekly",
+  "Falló la actualización":"Update failed", "La fuente no publicó datos nuevos":"The source has not published new data",
+  "Vectores de influencia estatal extranjera":"Foreign state influence vectors",
+  "Relevamiento propio sobre fuentes públicas":"Own survey of public sources",
+  "Novedades detectadas por el robot":"News detected by the robot", "BCRA · Boletín Oficial":"BCRA · Official Gazette",
+  "sin novedades registradas":"no news recorded",
+  "Una corrida sin novedades no deja registro: por eso no tiene plazo y no detecta si el robot dejó de correr.":
+    "A run with no news leaves no record: so it has no deadline and does not detect whether the robot stopped running.",
+  "Que el sitio se haya actualizado hoy no significa que el dato sea de hoy: la columna “Período que cubre” dice a qué fecha corresponde.":
+    "A site updated today does not mean its data is from today: the “Period covered” column says which date it refers to.",
+};
+let PAGINA_LANG = "es";
+const originalFicha = new WeakMap();
+function traducirFicha(){
+  const ficha = document.getElementById("frescura-ficha");
+  const w = document.createTreeWalker(ficha, NodeFilter.SHOW_TEXT);
+  let n;
+  while((n = w.nextNode())){
+    if(!originalFicha.has(n)) originalFicha.set(n, n.nodeValue);
+    const es = originalFicha.get(n), limpio = es.replace(/\s+/g," ").trim();
+    let en = FICHA_EN[limpio.replace(/^📅 /,"")];
+    if(en && limpio.startsWith("📅 ")) en = "📅 " + en;
+    if(!en && /^\d+ vectores$/.test(limpio)) en = limpio.replace("vectores","vectors");
+    if(!en && /^\d+ con atraso$/.test(limpio)) en = limpio.replace("con atraso","delayed");
+    const nuevo = PAGINA_LANG === "en" && en ? es.replace(es.trim(), en) : es;
+    if(n.nodeValue !== nuevo) n.nodeValue = nuevo;
+  }
+}
+new MutationObserver(traducirFicha).observe(document.getElementById("frescura-ficha"), {childList:true, subtree:true});
+
+const CABECERA = [...document.querySelectorAll("header h1, header p, .tab-btn[data-tab='grafo'], .tab-btn[data-tab='manual'], .tab-btn[data-tab='panel']")]
+  .map(el => ({el, es: el.innerHTML}));
+const CABECERA_EN = [
+  "Foreign State Influence Vectors",
+  "Satellite module of Mapa_Transparencia — case classification under the NEST strategic-corruption framework. Data: 18 vectors researched, 16 active.",
+  '<a href="/libro" target="_blank" rel="noopener">📖 Theoretical framework: Strategic Corruption (NEST Institute) — PDF</a>',
+  "Panel (ES)", "Graph", "User manual (ES)",
+];
+function idiomaPagina(lang){
+  PAGINA_LANG = lang;
+  document.documentElement.lang = lang;
+  CABECERA.forEach((c,i) => { c.el.innerHTML = lang === "en" ? CABECERA_EN[i] : c.es; });
+  document.querySelector(".tab-btn[data-tab='en']").textContent = lang === "en" ? "Panel (EN)" : "English";
+  document.title = lang === "en" ? "Foreign State Influence Vectors — Panel" : "Vectores de Influencia Estatal Extranjera — Panel";
+  if(GLANG !== lang) aplicarIdiomaGrafo(lang);
+  traducirFicha();
+}
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  if(btn.dataset.tab === "en" || btn.dataset.tab === "manual-en") idiomaPagina("en");
+  else if(btn.dataset.tab !== "grafo") idiomaPagina("es");
+}));
+if(new URLSearchParams(location.search).get("lang") === "en") document.querySelector(".tab-btn[data-tab='en']").click();
+
 // --- datos en vivo: la API es la fuente única; lo de arriba queda como respaldo ---
 function _esc(t){ return String(t??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-async function cargarFuentesVector(slug){
-  const box = document.getElementById("det-fuentes");
+async function cargarFuentesVector(slug, lang){
+  const en = lang === "en";
+  const box = document.getElementById(en ? "det-fuentes-en" : "det-fuentes");
   if(!box) return;
   try{
     const [re, ra] = await Promise.all([fetch(`/api/vectores/${slug}/evidencia`), fetch(`/api/vectores/${slug}/actualizaciones`)]);
     const ev = re.ok ? await re.json() : [];
     const ac = ra.ok ? await ra.json() : [];
-    if(!ev.length && !ac.length){ box.innerHTML = '<span class="muted">Sin evidencias ni novedades registradas por el robot para este vector.</span>'; return; }
+    if(!ev.length && !ac.length){ box.innerHTML = `<span class="muted">${en ? "No evidence or updates recorded by the robot for this vector." : "Sin evidencias ni novedades registradas por el robot para este vector."}</span>`; return; }
     let html = "";
-    if(ev.length) html += "<strong>Evidencias registradas:</strong><br>" + ev.map(e =>
-      `• ${_esc(e.fecha_publicacion||"")} <a href="${_esc(e.url)}" target="_blank" rel="noopener">${_esc(e.titulo||e.url)}</a> <span class="muted">(${_esc(e.tipo_fuente||"")})</span>`).join("<br>");
-    if(ac.length) html += (html?"<br><br>":"") + "<strong>Novedades:</strong><br>" + ac.map(a =>
-      `• ${_esc(a.fecha_corrida||"")} — ${_esc(a.resumen)}`).join("<br>");
+    if(ev.length) html += `<strong>${en ? "Recorded evidence" : "Evidencias registradas"}:</strong><br>` + ev.map(e =>
+      `• ${_esc(e.fecha_publicacion||"")} <a href="${_esc(e.url)}" target="_blank" rel="noopener">${_esc(en ? enT(e.titulo||e.url) : e.titulo||e.url)}</a> <span class="muted">(${_esc(e.tipo_fuente||"")})</span>`).join("<br>");
+    if(ac.length) html += (html?"<br><br>":"") + `<strong>${en ? "Updates" : "Novedades"}:</strong><br>` + ac.map(a =>
+      `• ${_esc(a.fecha_corrida||"")} — ${_esc(en ? enT(a.resumen) : a.resumen)}`).join("<br>");
     box.innerHTML = html;
-  }catch(e){ box.innerHTML = '<span class="muted">No se pudieron consultar las evidencias (API no disponible).</span>'; }
+  }catch(e){ box.innerHTML = `<span class="muted">${en ? "Evidence could not be retrieved (API unavailable)." : "No se pudieron consultar las evidencias (API no disponible)."}</span>`; }
 }
 
 function _rellenarSelect(id, valores, labelFn){

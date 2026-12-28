@@ -74,6 +74,12 @@ def frescura_js():
     return FileResponse(STATIC_DIR / "frescura.js", media_type="application/javascript")
 
 
+@app.get("/panel_en.js", include_in_schema=False)
+def panel_en_js():
+    """Traducción al inglés de los textos del panel."""
+    return FileResponse(STATIC_DIR / "panel_en.js", media_type="application/javascript")
+
+
 @app.get("/api/frescura", tags=["health"])
 def frescura():
     """Ficha de frescura (formato común del ecosistema, ver frescura.py): de
